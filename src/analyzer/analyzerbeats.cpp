@@ -308,8 +308,7 @@ void AnalyzerBeats::storeResults(TrackPointer pTrack) {
         const mixxx::Bpm bpm = pBeats->getBpmInRange(mixxx::audio::kStartFramePos, trackEnd);
         if (bpm.isValid()) {
             if (m_pEnvelopeCache) {
-                const BeatPhasePrefs prefs = BeatDetectionSettings::toBeatPhasePrefs(
-                        m_bpmSettings);
+                const BeatPhasePrefs prefs = m_bpmSettings.toBeatPhasePrefs();
                 const auto result = BeatPhaseCorrector::Run(
                         *m_pEnvelopeCache,
                         pBeats,

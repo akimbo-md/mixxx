@@ -75,16 +75,6 @@ class BeatDetectionSettings {
             BPM_DOWNBEAT_PHASE_BPM_MAX,
             150);
 
-    // Helper to build a small prefs struct for the corrector
-    static BeatPhasePrefs toBeatPhasePrefs(const BeatDetectionSettings& s) {
-        BeatPhasePrefs p;
-        p.enabled = s.getDownbeatPhaseCorrectionEnabled();
-        p.threshold = s.getDownbeatPhaseThreshold();
-        p.bpmMin = s.getDownbeatPhaseBpmMin();
-        p.bpmMax = s.getDownbeatPhaseBpmMax();
-        return p;
-    }
-
     DEFINE_PREFERENCE_HELPERS(ReanalyzeImported,
             bool,
             BPM_CONFIG_KEY,
