@@ -1101,6 +1101,7 @@ add_library(
   src/analyzer/plugins/analyzerqueenmarybeats.cpp
   src/analyzer/plugins/analyzerqueenmarykey.cpp
   src/analyzer/feature/envelopecache.cpp
+  src/analyzer/feature/sectionscorer.cpp
   src/analyzer/beatphasecorrector.cpp
   src/analyzer/plugins/analyzersoundtouchbeats.cpp
   src/analyzer/plugins/buffering_utils.cpp
@@ -5213,4 +5214,13 @@ if(APPLE AND MACOS_BUNDLE)
     @ONLY
   )
   install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/BundleInstall.cmake")
+endif()
+
+option(MIXXX_DEV_TOOLS "Build developer tools" OFF)
+
+if(MIXXX_DEV_TOOLS)
+  add_executable(phase-eval src/tools/phase_eval.cpp)
+  target_compile_definitions(phase-eval PRIVATE MIXXX_DEV_TOOLS=1)
+  target_link_libraries(phase-eval PRIVATE mixxx-lib)
+  target_include_directories(phase-eval PRIVATE src ${CMAKE_BINARY_DIR}/src)
 endif()
