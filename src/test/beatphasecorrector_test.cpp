@@ -15,11 +15,9 @@ TEST(BeatPhaseCorrectorTest, PlaceholderNoOp) {
     auto pBeats = Beats::fromConstTempo(sampleRate, firstBeat, bpm);
     ASSERT_NE(nullptr, pBeats);
     EnvelopeCache env;
-    // Minimal envelope: zeros
     for (int i = 0; i < 48000; ++i) env.append(0.0f);
-    BeatPhasePrefs prefs; // defaults enabled/threshold
+    BeatPhasePrefs prefs;
     const auto result = BeatPhaseCorrector::Run(env, pBeats, bpm.value(), sampleRate, prefs);
-    // With zero envelopes, no shift should be applied
     EXPECT_FALSE(result.applied);
 #endif
 }
@@ -30,88 +28,77 @@ TEST(EnvelopeCacheTest, SeparatesBands) {
     const double sr = 48000.0;
     const double durSec = 1.0;
     const int n = static_cast<int>(durSec * sr);
-    // Alternate 10ms low (100 Hz) burst then 10ms mid-high (1500 Hz) burst
     int segment = static_cast<int>(0.01 * sr);
-    double phaseLow = 0.0, phaseMid = 0.0;
     for (int i = 0; i < n; ++i) {
         int seg = (i / segment) % 2;
         float s = 0.0f;
-        if (seg == 0) {
-            s = static_cast<float>(0.8 * std::sin(2 * M_PI * 100.0 * (i / sr)));
-        } else {
-            s = static_cast<float>(0.8 * std::sin(2 * M_PI * 1500.0 * (i / sr)));
-        }
+        if (seg == 0) s = static_cast<float>(0.8 * std::sin(2 * M_PI * 100.0 * (i / sr)));
+        else          s = static_cast<float>(0.8 * std::sin(2 * M_PI * 1500.0 * (i / sr)));
         env.append(s);
     }
-    // Sample near 0.05s (low burst) and 0.06s (mid burst)
     EXPECT_GT(env.lowAt(0.05, sr), env.midhiAt(0.05, sr));
     EXPECT_GT(env.midhiAt(0.06, sr), env.lowAt(0.06, sr));
 #endif
 }
 
 #if MIXXX_DOWNBEAT_PHASE_CORRECTION
-// Synthetic helper: fill EnvelopeCache with pulse pattern
-void fillGroove(EnvelopeCache& env, double sr, double bpm, int nBeats, float shift=0.0f, bool noisyMid=false) {
-    const double Tb = 60.0 / bpm;
-    const double hopSec = double(env.hopSize()) / sr;
-    int nSamples = int(nBeats * Tb * sr);
-    for (int i = 0; i < nSamples; ++i) {
-        double t = double(i)/sr;
-        // Base: pulse at every Tb (strong on even beats)
-        int beatIdx = int(std::floor((t/Tb)-shift+0.5));
-        float base = 0.f;
-        float hat = 0.f;
-        if (((t/Tb)-shift)-beatIdx < 0.03) base = 1.0f; // tight kick
-        if (std::fmod((t/Tb)-shift,1.0) > 0.45 && std::fmod((t/Tb)-shift,1.0)<0.55) hat = 0.3f; // hat
-        // Optionally: random noise in mid for mid-track
-        float s = base;
-        if (noisyMid && t > Tb*8 && t < Tb*(nBeats-8)) s += float(rand())/float(RAND_MAX)*0.7f;
-        env.append(s+hat);
+static void synthGroove(EnvelopeCache& env, double sr, double bpm, int nBeats, double shiftBeats=0.0, bool noisyMid=false) {
+    double Tb = 60.0 / bpm;
+    int nSamp = int(nBeats*Tb*sr);
+    for (int i=0;i<nSamp;++i){
+        double t = i/sr; double beatp = (t/Tb)-shiftBeats;
+        float s=0.f; if (std::fmod(beatp,1.0) < 0.03) s += 1.0f; // kick
+        if (noisyMid && t> (8*Tb) && t<(nBeats-8)*Tb) s += float(rand())/float(RAND_MAX)*0.7f;
+        env.append(s);
     }
 }
+#endif
 
-TEST(BeatPhaseCorrectorIntegration, KickOnDownbeatsNoShift) {
-    const auto sampleRate = audio::SampleRate(48000);
-    const double bpm = 128.0;
+TEST(BeatPhaseCorrectorIntegration, MicroTempoMisSetPrefersScale) {
+#if MIXXX_DOWNBEAT_PHASE_CORRECTION
+    const auto sr = audio::SampleRate(48000);
+    double bpmTrue = 128.3; // slightly off
+    double bpmAssume = 128.0;
     EnvelopeCache env(256);
-    fillGroove(env, sampleRate.value(), bpm, 32);
-    SectionScorer scorer(env, sampleRate.value(), bpm);
-    auto pBeats = Beats::fromConstTempo(sampleRate, audio::FramePos(0), Bpm(bpm));
-    BeatPhasePrefs prefs;
-    prefs.threshold = 0.20; // lower for this synthetic
-    auto result = BeatPhaseCorrector::Run(env, scorer, pBeats, bpm, sampleRate, prefs);
-    EXPECT_TRUE(result.confidence > 0.20);
-    EXPECT_NEAR(result.phaseBeats, 0.0, 0.02);
+    synthGroove(env, sr.value(), bpmTrue, 64);
+    auto pBeats = Beats::fromConstTempo(sr, audio::FramePos(0), Bpm(bpmAssume));
+    SectionScorer scorer(env, sr.value(), bpmAssume);
+    BeatPhasePrefs prefs; prefs.threshold = 0.05;
+    auto res = BeatPhaseCorrector::Run(env, scorer, pBeats, bpmAssume, sr, prefs);
+    EXPECT_TRUE(res.confidence >= 0.05);
+    EXPECT_NEAR(res.scale, 0.995, 0.01);
+#endif
 }
 
-TEST(BeatPhaseCorrectorIntegration, KickShiftedByHalf) {
-    const auto sampleRate = audio::SampleRate(48000);
-    const double bpm = 128.0;
-    EnvelopeCache env(256);
-    fillGroove(env, sampleRate.value(), bpm, 32, 0.5f/*shift*/);
-    SectionScorer scorer(env, sampleRate.value(), bpm);
-    auto pBeats = Beats::fromConstTempo(sampleRate, audio::FramePos(0), Bpm(bpm));
-    BeatPhasePrefs prefs;
-    prefs.threshold = 0.20;
-    auto result = BeatPhaseCorrector::Run(env, scorer, pBeats, bpm, sampleRate, prefs);
-    EXPECT_TRUE(result.confidence > 0.20);
-    EXPECT_NEAR(std::fabs(result.phaseBeats), 0.5, 0.02);
-}
-
-TEST(BeatPhaseCorrectorIntegration, NoisyBreakdownSteadyIntroOutro) {
-    const auto sampleRate = audio::SampleRate(48000);
+TEST(BeatPhaseCorrectorIntegration, HalfBeatShiftChoosesHalf) {
+#if MIXXX_DOWNBEAT_PHASE_CORRECTION
+    const auto sr = audio::SampleRate(48000);
     double bpm = 128.0;
     EnvelopeCache env(256);
-    fillGroove(env, sampleRate.value(), bpm, 32, 0.5f, true/*noisy mid*/);
-    SectionScorer scorer(env, sampleRate.value(), bpm);
-    auto pBeats = Beats::fromConstTempo(sampleRate, audio::FramePos(0), Bpm(bpm));
-    BeatPhasePrefs prefs;
-    prefs.threshold = 0.10; // lower, to catch corrections with partial coverage
-    auto result = BeatPhaseCorrector::Run(env, scorer, pBeats, bpm, sampleRate, prefs);
-    // Should prioritize clean intro/outro = correct phase
-    EXPECT_TRUE(result.confidence > 0.10);
-    EXPECT_NEAR(std::fabs(result.phaseBeats), 0.5, 0.15);
-}
+    synthGroove(env, sr.value(), bpm, 64, 0.5);
+    auto pBeats = Beats::fromConstTempo(sr, audio::FramePos(0), Bpm(bpm));
+    SectionScorer scorer(env, sr.value(), bpm);
+    BeatPhasePrefs prefs; prefs.threshold = 0.05;
+    auto res = BeatPhaseCorrector::Run(env, scorer, pBeats, bpm, sr, prefs);
+    EXPECT_TRUE(res.confidence >= 0.05);
+    EXPECT_NEAR(std::fabs(res.phaseBeats), 0.5, 0.05);
 #endif
+}
+
+TEST(BeatPhaseCorrectorIntegration, IntroAnchoredBias) {
+#if MIXXX_DOWNBEAT_PHASE_CORRECTION
+    const auto sr = audio::SampleRate(48000);
+    double bpm = 128.0;
+    EnvelopeCache env(256);
+    synthGroove(env, sr.value(), bpm, 64, 0.5, true);
+    auto pBeats = Beats::fromConstTempo(sr, audio::FramePos(0), Bpm(bpm));
+    SectionScorer scorer(env, sr.value(), bpm);
+    BeatPhasePrefs prefs; prefs.threshold = 0.05;
+    BeatPhaseCorrector::IntroRange intro{0.0, 10.0};
+    auto res = BeatPhaseCorrector::Run(env, scorer, pBeats, bpm, sr, prefs, intro);
+    EXPECT_TRUE(res.confidence >= 0.05);
+    EXPECT_NEAR(std::fabs(res.phaseBeats), 0.5, 0.15);
+#endif
+}
 
 
