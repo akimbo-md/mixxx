@@ -99,6 +99,15 @@ bool AnalyzerBeats::initialize(const AnalyzerTrack& track,
     }
     m_currentFrame = 0;
 
+    // Initialize envelope cache iff downbeat phase correction is enabled
+#if MIXXX_DOWNBEAT_PHASE_CORRECTION
+    if (m_bpmSettings.getDownbeatPhaseCorrectionEnabled()) {
+        m_pEnvelopeCache = std::make_unique<EnvelopeCache>();
+    } else {
+        m_pEnvelopeCache.reset();
+    }
+#endif
+
     // if we can load a stored track don't reanalyze it
     bool bShouldAnalyze = shouldAnalyze(track.getTrack());
 
@@ -238,6 +247,15 @@ bool AnalyzerBeats::processSamples(const CSAMPLE* pIn, SINT count) {
     }
 
     bool ret = m_pPlugin->processSamples(pBeatInput, count);
+#if MIXXX_DOWNBEAT_PHASE_CORRECTION
+    if (m_pEnvelopeCache && m_channelCount == mixxx::audio::ChannelCount::stereo()) {
+        const SINT numFramesLocal = count / m_channelCount;
+        for (SINT i = 0; i < numFramesLocal; ++i) {
+            const float mono = 0.5f * (pBeatInput[i * 2] + pBeatInput[i * 2 + 1]);
+            m_pEnvelopeCache->append(mono);
+        }
+    }
+#endif
     if (pDrumChannel) {
         SampleUtil::free(pDrumChannel);
     }
@@ -289,19 +307,31 @@ void AnalyzerBeats::storeResults(TrackPointer pTrack) {
                 pTrack->getDuration() * pBeats->getSampleRate()};
         const mixxx::Bpm bpm = pBeats->getBpmInRange(mixxx::audio::kStartFramePos, trackEnd);
         if (bpm.isValid()) {
-            const bool enabled = m_bpmSettings.getDownbeatPhaseCorrectionEnabled();
-            const int bpmMin = m_bpmSettings.getDownbeatPhaseBpmMin();
-            const int bpmMax = m_bpmSettings.getDownbeatPhaseBpmMax();
-            if (enabled && bpm.value() >= bpmMin && bpm.value() <= bpmMax) {
+            if (m_pEnvelopeCache) {
+                const BeatPhasePrefs prefs = BeatDetectionSettings::toBeatPhasePrefs(
+                        m_bpmSettings);
                 const auto result = BeatPhaseCorrector::Run(
+                        *m_pEnvelopeCache,
                         pBeats,
                         bpm.value(),
                         m_sampleRate,
-                        m_bpmSettings);
+                        prefs);
                 if (result.applied) {
                     const auto translated = pBeats->tryTranslateBeats(result.phaseBeats);
                     if (translated) {
-                        pBeats = *translated;
+                        // Tag sub-version with confidence
+                        const auto markers = pBeats->getMarkers();
+                        const auto lastPos = pBeats->getLastMarkerPosition();
+                        const auto lastBpm = pBeats->getLastMarkerBpm();
+                        QString sub = pBeats->getSubVersion();
+                        if (!sub.isEmpty() && !sub.endsWith(';')) sub += ";";
+                        sub += QString("phase_corrected=1;phase_confidence=%1")
+                                        .arg(result.confidence, 0, 'f', 2);
+                        pBeats = mixxx::Beats::fromBeatMarkers(
+                                pBeats->getSampleRate(), markers, lastPos, lastBpm, sub);
+                        if (pBeats) {
+                            pBeats = *translated;
+                        }
                     }
                 }
             }

@@ -8,6 +8,7 @@
 #include "analyzer/plugins/analyzerplugin.h"
 #include "preferences/beatdetectionsettings.h"
 #include "preferences/usersettings.h"
+#include "analyzer/feature/envelopecache.h"
 
 class AnalyzerBeats : public Analyzer {
   public:
@@ -45,4 +46,6 @@ class AnalyzerBeats : public Analyzer {
     mixxx::audio::ChannelCount m_channelCount;
     SINT m_maxFramesToProcess;
     SINT m_currentFrame;
+
+    std::unique_ptr<EnvelopeCache> m_pEnvelopeCache;
 };

@@ -1,8 +1,15 @@
 #pragma once
 
 #include "track/beats.h"
-#include "preferences/beatdetectionsettings.h"
+#include "analyzer/feature/envelopecache.h"
 #include "audio/types.h"
+
+struct BeatPhasePrefs {
+    bool enabled{true};
+    double threshold{0.40};
+    int bpmMin{100};
+    int bpmMax{150};
+};
 
 class BeatPhaseCorrector final {
   public:
@@ -13,10 +20,11 @@ class BeatPhaseCorrector final {
     };
 
     static Result Run(
+            const EnvelopeCache& env,
             const mixxx::BeatsPointer& beats,
             double bpm,
             mixxx::audio::SampleRate sampleRate,
-            const BeatDetectionSettings& prefs);
+            const BeatPhasePrefs& prefs);
 };
 
 
