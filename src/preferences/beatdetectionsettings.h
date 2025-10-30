@@ -1,7 +1,9 @@
 #pragma once
 
 #include "preferences/usersettings.h"
-#include "analyzer/beatphaseprefs.h"
+
+// Forward declaration
+struct BeatPhasePrefs;
 
 #define VAMP_CONFIG_KEY "[Vamp]"
 
@@ -95,14 +97,7 @@ class BeatDetectionSettings {
     }
 
     // Helper to build a small prefs struct for the corrector
-    BeatPhasePrefs toBeatPhasePrefs() const {
-        BeatPhasePrefs p;
-        p.enabled = getDownbeatPhaseCorrectionEnabled();
-        p.threshold = getDownbeatPhaseThreshold();
-        p.bpmMin = getDownbeatPhaseBpmMin();
-        p.bpmMax = getDownbeatPhaseBpmMax();
-        return p;
-    }
+    BeatPhasePrefs toBeatPhasePrefs() const;
 
   private:
     UserSettingsPointer m_pConfig;

@@ -1449,6 +1449,7 @@ add_library(
   src/preferences/colorpaletteeditormodel.cpp
   src/preferences/colorpalettesettings.cpp
   src/preferences/colorpalettesettings.cpp
+  src/preferences/beatdetectionsettings.cpp
   src/preferences/configobject.cpp
   src/preferences/constants.cpp
   src/preferences/dialog/dlgprefautodj.cpp
