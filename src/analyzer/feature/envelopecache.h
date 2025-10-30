@@ -21,7 +21,6 @@ class EnvelopeCache {
 
     int hopSize() const { return m_hopSize; }
 
-  private:
     struct Biquad {
         float b0{0}, b1{0}, b2{0}, a1{0}, a2{0};
         float z1{0}, z2{0};
@@ -34,6 +33,7 @@ class EnvelopeCache {
         void clear() { z1 = z2 = 0; }
     };
 
+  private:
     void setupFilters(double sampleRate);
 
     // Envelope follower (1-pole attack/decay)
