@@ -1,6 +1,7 @@
 #pragma once
 
 #include "preferences/usersettings.h"
+#include "analyzer/beatphaseprefs.h"
 
 #define VAMP_CONFIG_KEY "[Vamp]"
 
@@ -101,6 +102,16 @@ class BeatDetectionSettings {
         m_pConfig->setValue(
                 ConfigKey(VAMP_CONFIG_KEY, VAMP_ANALYZER_BEAT_PLUGIN_ID),
                 plugin_id);
+    }
+
+    // Helper to build a small prefs struct for the corrector
+    BeatPhasePrefs toBeatPhasePrefs() const {
+        BeatPhasePrefs p;
+        p.enabled = getDownbeatPhaseCorrectionEnabled();
+        p.threshold = getDownbeatPhaseThreshold();
+        p.bpmMin = getDownbeatPhaseBpmMin();
+        p.bpmMax = getDownbeatPhaseBpmMax();
+        return p;
     }
 
   private:

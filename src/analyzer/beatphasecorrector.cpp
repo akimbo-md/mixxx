@@ -1,4 +1,5 @@
 #include "analyzer/beatphasecorrector.h"
+#include <QtDebug>
 
 #if MIXXX_DOWNBEAT_PHASE_CORRECTION
 
@@ -85,6 +86,7 @@ BeatPhaseCorrector::Result BeatPhaseCorrector::Run(
         out.applied = true;
         out.phaseBeats = bestPhi;
         out.confidence = bestScore;
+        qDebug() << "BeatPhaseCorrector applied phase shift:" << bestPhi << "beats, confidence:" << bestScore;
     }
     return out;
 }

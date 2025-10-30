@@ -50,25 +50,30 @@ if(POLICY CMP0135)
   cmake_policy(SET CMP0135 NEW)
 endif()
 
-if(((APPLE AND NOT IOS) OR WIN32) AND NOT IS_DIRECTORY "${MIXXX_VCPKG_ROOT}")
-  if(NOT DEFINED BUILDENV_BASEPATH)
-    if(DEFINED ENV{BUILDENV_BASEPATH})
-      set(BUILDENV_BASEPATH "$ENV{BUILDENV_BASEPATH}")
-    else()
-      set(BUILDENV_BASEPATH "${CMAKE_SOURCE_DIR}/buildenv")
+if(((APPLE AND NOT IOS) OR WIN32) AND (NOT IS_DIRECTORY "${MIXXX_VCPKG_ROOT}" OR NOT EXISTS "${MIXXX_VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"))
+  # Check if we have an existing buildenv with vcpkg toolchain
+  if(IS_DIRECTORY "${MIXXX_VCPKG_ROOT}" AND EXISTS "${MIXXX_VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake")
+    message(STATUS "Using existing buildenv at ${MIXXX_VCPKG_ROOT}")
+  else()
+    message(STATUS "No existing buildenv found, will download from BUILDENV_URL")
+    if(NOT DEFINED BUILDENV_BASEPATH)
+      if(DEFINED ENV{BUILDENV_BASEPATH})
+        set(BUILDENV_BASEPATH "$ENV{BUILDENV_BASEPATH}")
+      else()
+        set(BUILDENV_BASEPATH "${CMAKE_SOURCE_DIR}/buildenv")
+      endif()
     endif()
-  endif()
 
-  if(NOT DEFINED BUILDENV_URL)
-    if(DEFINED ENV{BUILDENV_URL})
-      set(BUILDENV_URL "$ENV{BUILDENV_URL}")
-    elseif(NOT DEFINED BUILDENV_URL)
-      message(FATAL_ERROR "BUILDENV_URL not specified")
+    if(NOT DEFINED BUILDENV_URL)
+      if(DEFINED ENV{BUILDENV_URL})
+        set(BUILDENV_URL "$ENV{BUILDENV_URL}")
+      elseif(NOT DEFINED BUILDENV_URL)
+        message(FATAL_ERROR "BUILDENV_URL not specified")
+      endif()
     endif()
-  endif()
 
-  # Extract the filename from the URL
-  get_filename_component(FILENAME_WITH_EXTENSION "${BUILDENV_URL}" NAME)
+    # Extract the filename from the URL
+    get_filename_component(FILENAME_WITH_EXTENSION "${BUILDENV_URL}" NAME)
 
   # Remove the extension from the filename (note that our buildenv names contain two dots)
   string(
@@ -137,10 +142,11 @@ if(((APPLE AND NOT IOS) OR WIN32) AND NOT IS_DIRECTORY "${MIXXX_VCPKG_ROOT}")
     # Reference to suppress intentionally unused variable warnings
     set(_dummy "${BUILDENV_SHA256}")
   endif()
-else()
-  # Reference to suppress intentionally unused variable warnings
-  set(_dummy "${BUILDENV_URL} ${BUILDENV_BASEPATH} ${BUILDENV_SHA256}")
-endif()
+  else()
+    # Reference to suppress intentionally unused variable warnings
+    set(_dummy "${BUILDENV_URL} ${BUILDENV_BASEPATH} ${BUILDENV_SHA256}")
+  endif()
+  endif() # Close the else block for existing buildenv check
 
 # Use this function to throw an error because the build environment is not set
 # up correctly.

@@ -2,14 +2,7 @@
 
 #include "track/beats.h"
 #include "analyzer/feature/envelopecache.h"
-#include "audio/types.h"
-
-struct BeatPhasePrefs {
-    bool enabled{true};
-    double threshold{0.40};
-    int bpmMin{100};
-    int bpmMax{150};
-};
+#include "analyzer/beatphaseprefs.h"
 
 class BeatPhaseCorrector final {
   public:
