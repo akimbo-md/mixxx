@@ -13,6 +13,7 @@
 #include "track/beatfactory.h"
 #include "track/track.h"
 #include "analyzer/beatphasecorrector.h"
+#include "analyzer/feature/sectionscorer.h"
 
 // static
 QList<mixxx::AnalyzerPluginInfo> AnalyzerBeats::availablePlugins() {
@@ -301,31 +302,45 @@ void AnalyzerBeats::storeResults(TrackPointer pTrack) {
     }
 
 #if MIXXX_DOWNBEAT_PHASE_CORRECTION
-    // Optional post-analysis downbeat phase correction (no-op placeholder)
     if (pBeats) {
         const auto trackEnd = mixxx::audio::FramePos{
                 pTrack->getDuration() * pBeats->getSampleRate()};
         const mixxx::Bpm bpm = pBeats->getBpmInRange(mixxx::audio::kStartFramePos, trackEnd);
         if (bpm.isValid()) {
             if (m_pEnvelopeCache) {
+                const double bpmVal = pBeats->getBpmInRange(mixxx::audio::kStartFramePos, trackEnd).value();
+                const double sampleRate = m_sampleRate.value();
+                SectionScorer scorer(*m_pEnvelopeCache, sampleRate, bpmVal);
                 const BeatPhasePrefs prefs = m_bpmSettings.toBeatPhasePrefs();
-                const auto result = BeatPhaseCorrector::Run(
-                        *m_pEnvelopeCache,
-                        pBeats,
-                        bpm.value(),
-                        m_sampleRate,
-                        prefs);
+                // find intro candidate span (first 45s, >= 16 beats)
+                std::optional<BeatPhaseCorrector::IntroRange> intro;
+                const auto& spans = scorer.steadySpans();
+                const double hopSec = scorer.hopSeconds();
+                const double Tb = 60.0 / bpmVal;
+                for (const auto& sp : spans) {
+                    double t0 = sp.start * hopSec;
+                    double t1 = sp.end   * hopSec;
+                    const double beatsLen = (t1 - t0) / Tb;
+                    if (t0 <= 45.0 && beatsLen >= 16.0) { intro = BeatPhaseCorrector::IntroRange{t0, std::min(45.0, t1)}; break; }
+                }
+                const auto result = BeatPhaseCorrector::Run(*m_pEnvelopeCache, scorer, pBeats, bpmVal, m_sampleRate, prefs, intro);
                 if (result.applied) {
+                    if (std::abs(result.scale - 1.0) > 1e-4) {
+                        auto scaled = pBeats->tryScale(result.scale);
+                        if (scaled) {
+                            pBeats = *scaled;
+                        }
+                    }
                     const auto translated = pBeats->tryTranslateBeats(result.phaseBeats);
                     if (translated) {
-                        // Tag sub-version with confidence
+                        QString sub = pBeats->getSubVersion();
+                        if (!sub.isEmpty() && !sub.endsWith(';')) sub += ";";
+                        sub += QString("phase_corrected=1;phase_confidence=%1;phase_scale=%2")
+                                        .arg(result.confidence, 0, 'f', 2)
+                                        .arg(result.scale, 0, 'f', 3);
                         const auto markers = pBeats->getMarkers();
                         const auto lastPos = pBeats->getLastMarkerPosition();
                         const auto lastBpm = pBeats->getLastMarkerBpm();
-                        QString sub = pBeats->getSubVersion();
-                        if (!sub.isEmpty() && !sub.endsWith(';')) sub += ";";
-                        sub += QString("phase_corrected=1;phase_confidence=%1")
-                                        .arg(result.confidence, 0, 'f', 2);
                         pBeats = mixxx::Beats::fromBeatMarkers(
                                 pBeats->getSampleRate(), markers, lastPos, lastBpm, sub);
                         if (pBeats) {
