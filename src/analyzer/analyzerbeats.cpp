@@ -12,6 +12,7 @@
 #include "library/rekordbox/rekordboxconstants.h"
 #include "track/beatfactory.h"
 #include "track/track.h"
+#include "analyzer/beatphasecorrector.h"
 
 // static
 QList<mixxx::AnalyzerPluginInfo> AnalyzerBeats::availablePlugins() {
@@ -280,6 +281,33 @@ void AnalyzerBeats::storeResults(TrackPointer pTrack) {
         qDebug() << "AnalyzerBeats plugin detected constant BPM: " << bpm;
         pBeats = mixxx::Beats::fromConstTempo(m_sampleRate, mixxx::audio::kStartFramePos, bpm);
     }
+
+#if MIXXX_DOWNBEAT_PHASE_CORRECTION
+    // Optional post-analysis downbeat phase correction (no-op placeholder)
+    if (pBeats) {
+        const auto trackEnd = mixxx::audio::FramePos{
+                pTrack->getDuration() * pBeats->getSampleRate()};
+        const mixxx::Bpm bpm = pBeats->getBpmInRange(mixxx::audio::kStartFramePos, trackEnd);
+        if (bpm.isValid()) {
+            const bool enabled = m_bpmSettings.getDownbeatPhaseCorrectionEnabled();
+            const int bpmMin = m_bpmSettings.getDownbeatPhaseBpmMin();
+            const int bpmMax = m_bpmSettings.getDownbeatPhaseBpmMax();
+            if (enabled && bpm.value() >= bpmMin && bpm.value() <= bpmMax) {
+                const auto result = BeatPhaseCorrector::Run(
+                        pBeats,
+                        bpm.value(),
+                        m_sampleRate,
+                        m_bpmSettings);
+                if (result.applied) {
+                    const auto translated = pBeats->tryTranslateBeats(result.phaseBeats);
+                    if (translated) {
+                        pBeats = *translated;
+                    }
+                }
+            }
+        }
+    }
+#endif
 
     pTrack->trySetBeats(pBeats);
 }

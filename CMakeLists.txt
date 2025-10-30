@@ -8,6 +8,8 @@ if(POLICY CMP0025)
   cmake_policy(SET CMP0025 NEW)
 endif()
 
+option(MIXXX_DOWNBEAT_PHASE_CORRECTION "Enable downbeat phase correction step" ON)
+
 # MACOSX_RPATH is set by default
 if(POLICY CMP0042)
   cmake_policy(SET CMP0042 NEW)
@@ -4336,6 +4338,10 @@ target_include_directories(
   PUBLIC lib/qm-dsp lib/qm-dsp/include
 )
 target_link_libraries(mixxx-lib PRIVATE QueenMaryDsp)
+
+if(MIXXX_DOWNBEAT_PHASE_CORRECTION)
+  target_compile_definitions(mixxx-lib PUBLIC MIXXX_DOWNBEAT_PHASE_CORRECTION=1)
+endif()
 
 # ReplayGain
 add_library(ReplayGain STATIC EXCLUDE_FROM_ALL lib/replaygain/replaygain.cpp)

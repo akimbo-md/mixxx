@@ -22,6 +22,12 @@ DlgPrefBeats::DlgPrefBeats(QWidget* parent, UserSettingsPointer pConfig)
 
     loadSettings();
 
+    // Initialize phase correction UI from settings
+    checkBoxPhaseCorrection->setChecked(m_bpmSettings.getDownbeatPhaseCorrectionEnabled());
+    doubleSpinBoxPhaseThreshold->setValue(m_bpmSettings.getDownbeatPhaseThreshold());
+    spinBoxPhaseBpmMin->setValue(m_bpmSettings.getDownbeatPhaseBpmMin());
+    spinBoxPhaseBpmMax->setValue(m_bpmSettings.getDownbeatPhaseBpmMax());
+
     // TODO (#13466) Keeping the setting hidden for now
     comboBoxStemStrategy->hide();
     labelStemStrategy->hide();
@@ -235,4 +241,10 @@ void DlgPrefBeats::slotApply() {
     m_bpmSettings.setReanalyzeImported(m_bReanalyzeImported);
     m_bpmSettings.setFastAnalysis(m_bFastAnalysisEnabled);
     m_bpmSettings.setStemStrategy(m_stemStrategy);
+
+    // Save phase correction settings
+    m_bpmSettings.setDownbeatPhaseCorrectionEnabled(checkBoxPhaseCorrection->isChecked());
+    m_bpmSettings.setDownbeatPhaseThreshold(doubleSpinBoxPhaseThreshold->value());
+    m_bpmSettings.setDownbeatPhaseBpmMin(spinBoxPhaseBpmMin->value());
+    m_bpmSettings.setDownbeatPhaseBpmMax(spinBoxPhaseBpmMax->value());
 }

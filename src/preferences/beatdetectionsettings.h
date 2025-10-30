@@ -19,6 +19,12 @@
 #define BPM_FAST_ANALYSIS_ENABLED "FastAnalysisEnabled"
 #define BPM_STEM_STRATEGY "stem_strategy"
 
+// Downbeat phase correction preferences
+#define BPM_DOWNBEAT_PHASE_CORRECTION_ENABLED "DownbeatPhaseCorrectionEnabled"
+#define BPM_DOWNBEAT_PHASE_THRESHOLD "DownbeatPhaseThreshold"
+#define BPM_DOWNBEAT_PHASE_BPM_MIN "DownbeatPhaseBpmMin"
+#define BPM_DOWNBEAT_PHASE_BPM_MAX "DownbeatPhaseBpmMax"
+
 class BeatDetectionSettings {
   public:
     enum class StemStrategy {
@@ -45,6 +51,28 @@ class BeatDetectionSettings {
             BPM_CONFIG_KEY,
             BPM_REANALYZE_WHEN_SETTINGS_CHANGE,
             StemStrategy::Disabled);
+
+    // Downbeat phase correction
+    DEFINE_PREFERENCE_HELPERS(DownbeatPhaseCorrectionEnabled,
+            bool,
+            BPM_CONFIG_KEY,
+            BPM_DOWNBEAT_PHASE_CORRECTION_ENABLED,
+            true);
+    DEFINE_PREFERENCE_HELPERS(DownbeatPhaseThreshold,
+            double,
+            BPM_CONFIG_KEY,
+            BPM_DOWNBEAT_PHASE_THRESHOLD,
+            0.40);
+    DEFINE_PREFERENCE_HELPERS(DownbeatPhaseBpmMin,
+            int,
+            BPM_CONFIG_KEY,
+            BPM_DOWNBEAT_PHASE_BPM_MIN,
+            100);
+    DEFINE_PREFERENCE_HELPERS(DownbeatPhaseBpmMax,
+            int,
+            BPM_CONFIG_KEY,
+            BPM_DOWNBEAT_PHASE_BPM_MAX,
+            150);
 
     DEFINE_PREFERENCE_HELPERS(ReanalyzeImported,
             bool,

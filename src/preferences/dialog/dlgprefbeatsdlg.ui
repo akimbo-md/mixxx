@@ -154,6 +154,88 @@ This can speed up beat detection on slower computers but may result in lower qua
      </layout>
     </widget>
    </item>
+   <item row="1" column="0">
+    <widget class="QCheckBox" name="checkBoxPhaseCorrection">
+     <property name="toolTip">
+      <string>Detect downbeat phase (kick alignment) and shift grid by ±1/2 or ±1 beat when confident.</string>
+     </property>
+     <property name="text">
+      <string>Downbeat phase correction (kick-aligned)</string>
+     </property>
+    </widget>
+   </item>
+   <item row="4" column="0">
+    <widget class="QGroupBox" name="groupBoxPhaseAdvanced">
+     <property name="title">
+      <string>Advanced</string>
+     </property>
+     <layout class="QFormLayout" name="formLayoutPhase">
+      <item row="0" column="0">
+       <widget class="QLabel" name="labelPhaseThreshold">
+        <property name="text">
+         <string>Confidence threshold</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QDoubleSpinBox" name="doubleSpinBoxPhaseThreshold">
+        <property name="minimum">
+         <double>0.00</double>
+        </property>
+        <property name="maximum">
+         <double>1.00</double>
+        </property>
+        <property name="singleStep">
+         <double>0.05</double>
+        </property>
+        <property name="value">
+         <double>0.40</double>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="labelPhaseBpmMin">
+        <property name="text">
+         <string>Min BPM</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QSpinBox" name="spinBoxPhaseBpmMin">
+        <property name="minimum">
+         <number>40</number>
+        </property>
+        <property name="maximum">
+         <number>300</number>
+        </property>
+        <property name="value">
+         <number>100</number>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="labelPhaseBpmMax">
+        <property name="text">
+         <string>Max BPM</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QSpinBox" name="spinBoxPhaseBpmMax">
+        <property name="minimum">
+         <number>40</number>
+        </property>
+        <property name="maximum">
+         <number>300</number>
+        </property>
+        <property name="value">
+         <number>150</number>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
   </layout>
  </widget>
  <layoutdefault spacing="6" margin="11"/>
