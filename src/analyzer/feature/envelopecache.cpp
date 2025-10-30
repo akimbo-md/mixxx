@@ -96,3 +96,25 @@ double EnvelopeCache::midhiAt(double tSec, double sampleRate) const {
     const double idx = (tSec * sampleRate) / static_cast<double>(m_hopSize);
     return sampleSeries(m_midhi, idx);
 }
+
+float EnvelopeCache::meanLow(int i0, int i1) const {
+    // clamped
+    int N = static_cast<int>(m_low.size());
+    if (N == 0 || i0 >= i1) return 0.f;
+    i0 = std::max(0, i0);
+    i1 = std::min(N, i1);
+    float sum = 0.f;
+    for (int i = i0; i < i1; ++i) sum += m_low[i];
+    return sum / float(i1 - i0);
+}
+
+float EnvelopeCache::varLow(int i0, int i1) const {
+    int N = static_cast<int>(m_low.size());
+    if (N == 0 || i0 >= i1) return 0.f;
+    i0 = std::max(0, i0);
+    i1 = std::min(N, i1);
+    float mean = meanLow(i0, i1);
+    float sum2 = 0.f;
+    for (int i = i0; i < i1; ++i) sum2 += (m_low[i]-mean)*(m_low[i]-mean);
+    return sum2 / float(i1 - i0);
+}

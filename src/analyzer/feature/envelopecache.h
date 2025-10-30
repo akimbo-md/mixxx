@@ -20,6 +20,13 @@ class EnvelopeCache {
     double midhiAt(double tSec, double sampleRate) const;
 
     int hopSize() const { return m_hopSize; }
+    int size() const { return static_cast<int>(m_low.size()); }
+    double hopSeconds(double sampleRate) const { return double(m_hopSize) / sampleRate; }
+    const std::vector<float>& low() const { return m_low; }
+    const std::vector<float>& midhi() const { return m_midhi; }
+
+    float meanLow(int i0, int i1) const;
+    float varLow(int i0, int i1) const;
 
     struct Biquad {
         float b0{0}, b1{0}, b2{0}, a1{0}, a2{0};
