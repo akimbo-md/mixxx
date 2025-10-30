@@ -66,7 +66,7 @@ if((APPLE AND NOT IOS) OR WIN32)
     if(NOT DEFINED BUILDENV_URL)
       if(DEFINED ENV{BUILDENV_URL})
         set(BUILDENV_URL "$ENV{BUILDENV_URL}")
-      elseif(NOT DEFINED BUILDENV_URL)
+      else()
         message(FATAL_ERROR "BUILDENV_URL not specified")
       endif()
     endif()
@@ -92,7 +92,7 @@ if((APPLE AND NOT IOS) OR WIN32)
       if(NOT DEFINED BUILDENV_SHA256)
         if(DEFINED ENV{BUILDENV_SHA256})
           set(BUILDENV_SHA256 "$ENV{BUILDENV_SHA256}")
-        elseif(NOT DEFINED BUILDENV_SHA256)
+        else()
           message(STATUS "BUILDENV_SHA256 not specified")
         endif()
       endif()
@@ -141,9 +141,6 @@ if((APPLE AND NOT IOS) OR WIN32)
       # Reference to suppress intentionally unused variable warnings
       set(_dummy "${BUILDENV_SHA256}")
     endif()
-  else()
-    # Reference to suppress intentionally unused variable warnings
-    set(_dummy "${BUILDENV_URL} ${BUILDENV_BASEPATH} ${BUILDENV_SHA256}")
   endif()
 endif()
 
@@ -1103,6 +1100,8 @@ add_library(
   src/analyzer/analyzerwaveform.cpp
   src/analyzer/plugins/analyzerqueenmarybeats.cpp
   src/analyzer/plugins/analyzerqueenmarykey.cpp
+  src/analyzer/feature/envelopecache.cpp
+  src/analyzer/beatphasecorrector.cpp
   src/analyzer/plugins/analyzersoundtouchbeats.cpp
   src/analyzer/plugins/buffering_utils.cpp
   src/analyzer/trackanalysisscheduler.cpp
