@@ -5,6 +5,8 @@
 #include <QVector>
 #include <QtDebug>
 
+#include <cmath>
+
 #include "analyzer/analyzertrack.h"
 #include "analyzer/constants.h"
 #include "analyzer/plugins/analyzerqueenmarybeats.h"
@@ -325,27 +327,52 @@ void AnalyzerBeats::storeResults(TrackPointer pTrack) {
                 }
                 const auto result = BeatPhaseCorrector::Run(*m_pEnvelopeCache, scorer, pBeats, bpmVal, m_sampleRate, prefs, intro);
                 if (result.applied) {
+                    // Apply tempo scale by manually scaling beat markers
                     if (std::abs(result.scale - 1.0) > 1e-4) {
-                        auto scaled = pBeats->tryScale(result.scale);
-                        if (scaled) {
-                            pBeats = *scaled;
+                        const auto markers = pBeats->getMarkers();
+                        std::vector<mixxx::BeatMarker> scaledMarkers;
+                        scaledMarkers.reserve(markers.size());
+                        for (const auto& marker : markers) {
+                            // Scale frame position by the tempo scale factor, round to integer
+                            const auto scaledPos = mixxx::audio::FramePos(
+                                    std::round(marker.position().value() * result.scale));
+                            scaledMarkers.emplace_back(scaledPos, marker.beatsTillNextMarker());
                         }
+                        const auto scaledLastPos = mixxx::audio::FramePos(
+                                std::round(pBeats->getLastMarkerPosition().value() * result.scale));
+                        const auto scaledLastBpm = mixxx::Bpm(
+                                pBeats->getLastMarkerBpm().value() * result.scale);
+                        pBeats = mixxx::Beats::fromBeatMarkers(
+                                pBeats->getSampleRate(), scaledMarkers, scaledLastPos, scaledLastBpm,
+                                pBeats->getSubVersion());
                     }
+                    // Apply phase translation
                     const auto translated = pBeats->tryTranslateBeats(result.phaseBeats);
                     if (translated) {
+                        QString sub = (*translated)->getSubVersion();
+                        if (!sub.isEmpty() && !sub.endsWith(';')) sub += ";";
+                        sub += QString("phase_corrected=1;phase_confidence=%1;phase_phi=%2;phase_scale=%3")
+                                        .arg(result.confidence, 0, 'f', 2)
+                                        .arg(result.phaseBeats, 0, 'f', 1)
+                                        .arg(result.scale, 0, 'f', 3);
+                        const auto markers = (*translated)->getMarkers();
+                        const auto lastPos = (*translated)->getLastMarkerPosition();
+                        const auto lastBpm = (*translated)->getLastMarkerBpm();
+                        pBeats = mixxx::Beats::fromBeatMarkers(
+                                (*translated)->getSampleRate(), markers, lastPos, lastBpm, sub);
+                    } else {
+                        // Even if translation fails, update sub-version if scale was applied
                         QString sub = pBeats->getSubVersion();
                         if (!sub.isEmpty() && !sub.endsWith(';')) sub += ";";
-                        sub += QString("phase_corrected=1;phase_confidence=%1;phase_scale=%2")
+                        sub += QString("phase_corrected=1;phase_confidence=%1;phase_phi=%2;phase_scale=%3")
                                         .arg(result.confidence, 0, 'f', 2)
+                                        .arg(result.phaseBeats, 0, 'f', 1)
                                         .arg(result.scale, 0, 'f', 3);
                         const auto markers = pBeats->getMarkers();
                         const auto lastPos = pBeats->getLastMarkerPosition();
                         const auto lastBpm = pBeats->getLastMarkerBpm();
                         pBeats = mixxx::Beats::fromBeatMarkers(
                                 pBeats->getSampleRate(), markers, lastPos, lastBpm, sub);
-                        if (pBeats) {
-                            pBeats = *translated;
-                        }
                     }
                 }
             }
