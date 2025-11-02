@@ -4,12 +4,14 @@
 #include "control/controlpushbutton.h"
 #include "engine/controls/enginecontrol.h"
 #include "moc_quantizecontrol.cpp"
+#include "preferences/beatdetectionsettings.h"
 #include "preferences/usersettings.h"
 #include "track/track.h"
 
 QuantizeControl::QuantizeControl(const QString& group,
         UserSettingsPointer pConfig)
-        : EngineControl(group, pConfig) {
+        : EngineControl(group, pConfig),
+          m_beatSettings(pConfig) {
     m_pCOQuantizeEnabled = new ControlPushButton(ConfigKey(group, "quantize"), true, 1.0);
     m_pCOQuantizeEnabled->setButtonMode(mixxx::control::ButtonMode::Toggle);
     m_pCONextBeat = new ControlObject(ConfigKey(group, "beat_next"));
@@ -99,6 +101,22 @@ void QuantizeControl::updateClosestBeat(mixxx::audio::FramePos position) {
     if (!m_pBeats) {
         return;
     }
+
+    // Check if half-beat grid is enabled
+    bool useHalfBeats = m_beatSettings.getHalfBeatGridEnabled();
+    
+    mixxx::audio::FramePos closestBeatPosition;
+    
+    if (useHalfBeats) {
+        // Use the new method that includes half-beats
+        closestBeatPosition = m_pBeats->findClosestBeatOrHalfBeat(position, true);
+        if (closestBeatPosition.isValid()) {
+            m_pCOClosestBeat->set(closestBeatPosition.toEngineSamplePos());
+        }
+        return;
+    }
+    
+    // Original logic for full beats only
     const auto prevBeatPosition =
             mixxx::audio::FramePos::fromEngineSamplePosMaybeInvalid(
                     m_pCOPrevBeat->get());

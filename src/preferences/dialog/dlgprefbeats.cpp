@@ -3,6 +3,7 @@
 #include "analyzer/analyzerbeats.h"
 #include "defs_urls.h"
 #include "moc_dlgprefbeats.cpp"
+#include "waveform/waveformwidgetfactory.h"
 
 DlgPrefBeats::DlgPrefBeats(QWidget* parent, UserSettingsPointer pConfig)
         : DlgPreferencePage(parent),
@@ -12,6 +13,7 @@ DlgPrefBeats::DlgPrefBeats(QWidget* parent, UserSettingsPointer pConfig)
           m_bFastAnalysisEnabled(m_bpmSettings.getFastAnalysisDefault()),
           m_bReanalyze(m_bpmSettings.getReanalyzeWhenSettingsChangeDefault()),
           m_bReanalyzeImported(m_bpmSettings.getReanalyzeImportedDefault()),
+          m_bHalfBeatGridEnabled(m_bpmSettings.getHalfBeatGridEnabledDefault()),
           m_stemStrategy(BeatDetectionSettings::StemStrategy::Disabled) {
     setupUi(this);
 
@@ -27,6 +29,9 @@ DlgPrefBeats::DlgPrefBeats(QWidget* parent, UserSettingsPointer pConfig)
     doubleSpinBoxPhaseThreshold->setValue(m_bpmSettings.getDownbeatPhaseThreshold());
     spinBoxPhaseBpmMin->setValue(m_bpmSettings.getDownbeatPhaseBpmMin());
     spinBoxPhaseBpmMax->setValue(m_bpmSettings.getDownbeatPhaseBpmMax());
+
+    // Initialize half-beat grid UI from settings
+    checkBoxHalfBeatGrid->setChecked(m_bpmSettings.getHalfBeatGridEnabled());
 
     // TODO (#13466) Keeping the setting hidden for now
     comboBoxStemStrategy->hide();
@@ -99,6 +104,7 @@ void DlgPrefBeats::loadSettings() {
     m_bReanalyze =  m_bpmSettings.getReanalyzeWhenSettingsChange();
     m_bReanalyzeImported = m_bpmSettings.getReanalyzeImported();
     m_bFastAnalysisEnabled = m_bpmSettings.getFastAnalysis();
+    m_bHalfBeatGridEnabled = m_bpmSettings.getHalfBeatGridEnabled();
     m_stemStrategy = m_bpmSettings.getStemStrategy();
 
     slotUpdate();
@@ -113,6 +119,7 @@ void DlgPrefBeats::slotResetToDefaults() {
     m_bFastAnalysisEnabled = m_bpmSettings.getFastAnalysisDefault();
     m_bReanalyze = m_bpmSettings.getReanalyzeWhenSettingsChangeDefault();
     m_bReanalyzeImported = m_bpmSettings.getReanalyzeImportedDefault();
+    m_bHalfBeatGridEnabled = m_bpmSettings.getHalfBeatGridEnabledDefault();
     m_stemStrategy = m_bpmSettings.getStemStrategyDefault();
 
     slotUpdate();
@@ -185,6 +192,8 @@ void DlgPrefBeats::slotUpdate() {
     checkBoxReanalyze->setChecked(m_bReanalyze);
     checkBoxReanalyzeImported->setChecked(m_bReanalyzeImported);
 
+    checkBoxHalfBeatGrid->setChecked(m_bHalfBeatGridEnabled);
+
     comboBoxStemStrategy->setCurrentIndex(
             m_stemStrategy == BeatDetectionSettings::StemStrategy::Enforced
                     ? 1
@@ -247,4 +256,10 @@ void DlgPrefBeats::slotApply() {
     m_bpmSettings.setDownbeatPhaseThreshold(doubleSpinBoxPhaseThreshold->value());
     m_bpmSettings.setDownbeatPhaseBpmMin(spinBoxPhaseBpmMin->value());
     m_bpmSettings.setDownbeatPhaseBpmMax(spinBoxPhaseBpmMax->value());
+
+    // Save half-beat grid setting
+    m_bpmSettings.setHalfBeatGridEnabled(checkBoxHalfBeatGrid->isChecked());
+    
+    // Notify waveform factory to update existing widgets
+    WaveformWidgetFactory::instance()->setHalfBeatGridEnabled(checkBoxHalfBeatGrid->isChecked());
 }

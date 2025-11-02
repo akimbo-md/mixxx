@@ -279,6 +279,12 @@ void WWaveformViewer::setDisplayBeatGridAlpha(int alpha) {
     }
 }
 
+void WWaveformViewer::setHalfBeatGridEnabled(bool enabled) {
+    if (m_waveformWidget) {
+        m_waveformWidget->setHalfBeatGridEnabled(enabled);
+    }
+}
+
 void WWaveformViewer::setPlayMarkerPosition(double position) {
     if (m_waveformWidget) {
         m_waveformWidget->setPlayMarkerPosition(position);

@@ -28,6 +28,9 @@ struct BeatPhasePrefs;
 #define BPM_DOWNBEAT_PHASE_BPM_MIN "DownbeatPhaseBpmMin"
 #define BPM_DOWNBEAT_PHASE_BPM_MAX "DownbeatPhaseBpmMax"
 
+// Half-beat grid preferences
+#define BPM_HALF_BEAT_GRID_ENABLED "HalfBeatGridEnabled"
+
 class BeatDetectionSettings {
   public:
     enum class StemStrategy {
@@ -85,6 +88,13 @@ class BeatDetectionSettings {
 
     DEFINE_PREFERENCE_HELPERS(FastAnalysis, bool,
                               BPM_CONFIG_KEY, BPM_FAST_ANALYSIS_ENABLED, false);
+
+    // Half-beat grid
+    DEFINE_PREFERENCE_HELPERS(HalfBeatGridEnabled,
+            bool,
+            BPM_CONFIG_KEY,
+            BPM_HALF_BEAT_GRID_ENABLED,
+            false);
 
     QString getBeatPluginId() const {
         return m_pConfig->getValue<QString>(ConfigKey(

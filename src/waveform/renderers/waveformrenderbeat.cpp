@@ -12,6 +12,7 @@ class QPaintEvent;
 WaveformRenderBeat::WaveformRenderBeat(WaveformWidgetRenderer* waveformWidgetRenderer)
         : WaveformRendererAbstract(waveformWidgetRenderer) {
     m_beats.resize(128);
+    m_halfBeats.resize(128);
 }
 
 WaveformRenderBeat::~WaveformRenderBeat() {
@@ -109,4 +110,46 @@ void WaveformRenderBeat::draw(QPainter* painter, QPaintEvent* /*event*/) {
 
     // Make sure to use constData to prevent detaches!
     painter->drawLines(m_beats.constData(), beatCount);
+
+    // Draw half-beat markers if enabled
+    if (m_waveformRenderer->getHalfBeatGridEnabled()) {
+        // Ensure half-beats array has enough space
+        if (beatCount >= m_halfBeats.size()) {
+            m_halfBeats.resize(std::max(128, beatCount * 2));
+        }
+        
+        int halfBeatCount = 0;
+        auto halfIt = trackBeats->iteratorFrom(startPosition);
+        auto prevHalfIt = halfIt;
+        
+        for (; halfIt != trackBeats->cend() && *halfIt <= endPosition; ++halfIt) {
+            if (prevHalfIt != halfIt && prevHalfIt != trackBeats->cend()) {
+                // Calculate midpoint between prevHalfIt and halfIt
+                double prevPos = prevHalfIt->toEngineSamplePos();
+                double currPos = halfIt->toEngineSamplePos();
+                double halfBeatPosition = (prevPos + currPos) / 2.0;
+                double xHalfBeatPoint = m_waveformRenderer->transformSamplePositionInRendererWorld(halfBeatPosition);
+                xHalfBeatPoint = qRound(xHalfBeatPoint * devicePixelRatio) / devicePixelRatio;
+                
+                // Draw half-beat line at 50% height and 40% opacity
+                float halfHeight = rendererHeight * 0.5f;
+                float yOffset = rendererHeight * 0.25f;
+                
+                if (orientation == Qt::Horizontal) {
+                    m_halfBeats[halfBeatCount++].setLine(xHalfBeatPoint, yOffset, xHalfBeatPoint, yOffset + halfHeight);
+                } else {
+                    m_halfBeats[halfBeatCount++].setLine(yOffset, xHalfBeatPoint, yOffset + halfHeight, xHalfBeatPoint);
+                }
+            }
+            prevHalfIt = halfIt;
+        }
+        
+        // Draw half-beats with reduced opacity
+        QColor halfBeatColor = m_beatColor;
+        halfBeatColor.setAlphaF(m_beatColor.alphaF() * 0.4f); // 40% of full beat opacity
+        QPen halfBeatPen(halfBeatColor);
+        halfBeatPen.setWidthF(std::max(1.0, scaleFactor()));
+        painter->setPen(halfBeatPen);
+        painter->drawLines(m_halfBeats.constData(), halfBeatCount);
+    }
 }

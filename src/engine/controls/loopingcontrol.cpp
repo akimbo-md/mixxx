@@ -57,7 +57,8 @@ LoopingControl::LoopingControl(const QString& group,
           m_bAdjustingLoopOutOld(false),
           m_bLoopOutPressedWhileLoopDisabled(false),
           m_prevLoopSize(-1),
-          m_trueTrackBeats(false) {
+          m_trueTrackBeats(false),
+          m_beatSettings(pConfig) {
     m_currentPosition.setValue(mixxx::audio::kStartFramePos);
     m_pActiveBeatLoop = nullptr;
     m_pRateControl = nullptr;
@@ -1468,12 +1469,18 @@ mixxx::audio::FramePos LoopingControl::findQuantizedBeatloopStart(
     const mixxx::audio::FrameDiff_t beatLength = nextBeatPosition - prevBeatPosition;
     double loopLength = beatLength * beats;
     if (beats >= 1.0) {
-        const mixxx::audio::FramePos closestBeatPosition =
-                (nextBeatPosition - currentPosition >
-                        currentPosition - prevBeatPosition)
-                ? prevBeatPosition
-                : nextBeatPosition;
-        return closestBeatPosition;
+        // Check if half-beat grid is enabled
+        bool useHalfBeats = m_beatSettings.getHalfBeatGridEnabled();
+        if (useHalfBeats) {
+            return pBeats->findClosestBeatOrHalfBeat(currentPosition, true);
+        } else {
+            const mixxx::audio::FramePos closestBeatPosition =
+                    (nextBeatPosition - currentPosition >
+                            currentPosition - prevBeatPosition)
+                    ? prevBeatPosition
+                    : nextBeatPosition;
+            return closestBeatPosition;
+        }
     }
 
     // In case of beat length less then 1 beat:

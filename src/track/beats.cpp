@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <iterator>
+#include <limits>
 #include <unordered_map>
 #include <vector>
 
@@ -782,6 +783,58 @@ audio::FramePos Beats::findClosestBeat(audio::FramePos position) const {
     return (nextBeatPosition - position > position - prevBeatPosition)
             ? prevBeatPosition
             : nextBeatPosition;
+}
+
+audio::FramePos Beats::findClosestBeatOrHalfBeat(audio::FramePos position, bool includeHalfBeats) const {
+    if (!includeHalfBeats) {
+        return findClosestBeat(position);
+    }
+    
+    if (!isValid()) {
+        return audio::kInvalidFramePos;
+    }
+    
+    audio::FramePos prevBeat;
+    audio::FramePos nextBeat;
+    findPrevNextBeats(position, &prevBeat, &nextBeat, false);
+    
+    // Build list of candidate positions: prev beat, next beat, and half-beats between them
+    std::vector<audio::FramePos> candidates;
+    
+    if (prevBeat.isValid()) {
+        candidates.push_back(prevBeat);
+        // Calculate half-beat between prevBeat and the beat before it
+        audio::FramePos prevPrevBeat;
+        audio::FramePos dummy;
+        findPrevNextBeats(prevBeat - audio::FrameDiff_t(1), &prevPrevBeat, &dummy, false);
+        if (prevPrevBeat.isValid()) {
+            audio::FramePos halfBeat = audio::FramePos((prevPrevBeat.value() + prevBeat.value()) / 2);
+            candidates.push_back(halfBeat);
+        }
+    }
+    
+    if (nextBeat.isValid()) {
+        candidates.push_back(nextBeat);
+        // Calculate half-beat between prevBeat and nextBeat
+        if (prevBeat.isValid()) {
+            audio::FramePos halfBeat = audio::FramePos((prevBeat.value() + nextBeat.value()) / 2);
+            candidates.push_back(halfBeat);
+        }
+    }
+    
+    // Find closest candidate
+    audio::FramePos closest = audio::kInvalidFramePos;
+    audio::FrameDiff_t minDistance = std::numeric_limits<audio::FrameDiff_t>::max();
+    
+    for (const auto& candidate : candidates) {
+        audio::FrameDiff_t distance = std::abs(candidate - position);
+        if (distance < minDistance) {
+            minDistance = distance;
+            closest = candidate;
+        }
+    }
+    
+    return closest;
 }
 
 } // namespace mixxx

@@ -7,6 +7,7 @@
 #include <QList>
 
 #include "engine/controls/enginecontrol.h"
+#include "preferences/beatdetectionsettings.h"
 #include "preferences/colorpalettesettings.h"
 #include "preferences/usersettings.h"
 #include "track/cue.h"
@@ -311,6 +312,7 @@ class CueControl : public EngineControl {
 
     UserSettingsPointer m_pConfig;
     ColorPaletteSettings m_colorPaletteSettings;
+    BeatDetectionSettings m_beatSettings;
     QAtomicInt m_currentlyPreviewingIndex;
     ControlObject* m_pPlay;
     ControlObject* m_pStopButton;

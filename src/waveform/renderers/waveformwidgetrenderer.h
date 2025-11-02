@@ -155,6 +155,11 @@ class WaveformWidgetRenderer {
         return m_alphaBeatGrid;
     }
 
+    bool getHalfBeatGridEnabled() const {
+        return m_halfBeatGridEnabled;
+    }
+    void setHalfBeatGridEnabled(bool enabled);
+
     virtual void resizeRenderer(int width, int height, float devicePixelRatio);
 
     int getHeight() const {
@@ -251,6 +256,7 @@ class WaveformWidgetRenderer {
     double m_audioSamplePerPixel;
 
     int m_alphaBeatGrid;
+    bool m_halfBeatGridEnabled;
 
     //TODO: vRince create some class to manage control/value
     //ControlConnection

@@ -95,6 +95,7 @@ CueControl::CueControl(const QString& group,
         : EngineControl(group, pConfig),
           m_pConfig(pConfig),
           m_colorPaletteSettings(ColorPaletteSettings(pConfig)),
+          m_beatSettings(pConfig),
           m_currentlyPreviewingIndex(Cue::kNoHotCue),
           m_pPlay(ControlObject::getControl(ConfigKey(group, "play"))),
           m_pStopButton(ControlObject::getControl(ConfigKey(group, "stop"))),
@@ -2439,7 +2440,10 @@ mixxx::audio::FramePos CueControl::quantizeCuePoint(mixxx::audio::FramePos posit
         return position;
     }
 
-    const auto quantizedPosition = pBeats->findClosestBeat(position);
+    // Check if half-beat grid is enabled
+    bool useHalfBeats = m_beatSettings.getHalfBeatGridEnabled();
+    
+    const auto quantizedPosition = pBeats->findClosestBeatOrHalfBeat(position, useHalfBeats);
     // The closest beat can be an unreachable interpolated beat past the end of
     // the track.
     if (quantizedPosition.isValid() && quantizedPosition <= trackEndPosition) {

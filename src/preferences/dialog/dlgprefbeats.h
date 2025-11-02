@@ -53,5 +53,6 @@ class DlgPrefBeats : public DlgPreferencePage, public Ui::DlgBeatsDlg {
     bool m_bFastAnalysisEnabled;
     bool m_bReanalyze;
     bool m_bReanalyzeImported;
+    bool m_bHalfBeatGridEnabled;
     BeatDetectionSettings::StemStrategy m_stemStrategy;
 };

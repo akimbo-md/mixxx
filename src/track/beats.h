@@ -333,6 +333,10 @@ class Beats : private std::enable_shared_from_this<Beats> {
     /// the closest beat in the track, or an invalid position if none exists.
     audio::FramePos findClosestBeat(audio::FramePos position) const;
 
+    /// Find the closest beat or half-beat position to the given position.
+    /// When includeHalfBeats is true, considers midpoints between beats as valid snap points.
+    audio::FramePos findClosestBeatOrHalfBeat(audio::FramePos position, bool includeHalfBeats) const;
+
     /// Find the Nth beat from frame position `position`. Works with both
     /// positive and negative values of n. Calling findNthBeat with `n=0` is
     /// invalid and always returns an invalid frame position. Calling

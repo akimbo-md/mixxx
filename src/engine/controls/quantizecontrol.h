@@ -1,6 +1,7 @@
 #pragma once
 
 #include "engine/controls/enginecontrol.h"
+#include "preferences/beatdetectionsettings.h"
 #include "preferences/usersettings.h"
 #include "track/beats.h"
 #include "track/track_decl.h"
@@ -35,4 +36,5 @@ class QuantizeControl : public EngineControl {
 
     // m_pBeats is written from an engine worker thread
     mixxx::BeatsPointer m_pBeats;
+    BeatDetectionSettings m_beatSettings;
 };

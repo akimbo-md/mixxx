@@ -105,8 +105,21 @@ bool WaveformRenderBeat::preprocessInner() {
         numBeatsInRange++;
     }
 
-    const int reserved = numBeatsInRange * numVerticesPerLine;
-    geometry().allocate(reserved);
+    // Count half-beat markers if enabled
+    int numHalfBeatsInRange = 0;
+    if (m_waveformRenderer->getHalfBeatGridEnabled()) {
+        auto prevHalfIt = trackBeats->iteratorFrom(startPosition);
+        auto halfIt = prevHalfIt;
+        if (halfIt != trackBeats->cend()) {
+            ++halfIt; // Start from second beat
+        }
+        for (; halfIt != trackBeats->cend() && *halfIt <= endPosition; ++halfIt, ++prevHalfIt) {
+            numHalfBeatsInRange++;
+        }
+    }
+
+    const int reservedTotal = numBeatsInRange * numVerticesPerLine + numHalfBeatsInRange * numVerticesPerLine;
+    geometry().allocate(reservedTotal);
 
     VertexUpdater vertexUpdater{geometry().vertexDataAs<Geometry::Point2D>()};
 
@@ -126,9 +139,35 @@ bool WaveformRenderBeat::preprocessInner() {
         vertexUpdater.addRectangle({x1, 0.f},
                 {x2, m_isSlipRenderer ? rendererBreadth / 2 : rendererBreadth});
     }
+
+    // Draw half-beat markers if enabled
+    if (m_waveformRenderer->getHalfBeatGridEnabled()) {
+        auto prevHalfIt = trackBeats->iteratorFrom(startPosition);
+        auto halfIt = prevHalfIt;
+        if (halfIt != trackBeats->cend()) {
+            ++halfIt; // Start from second beat
+        }
+        for (; halfIt != trackBeats->cend() && *halfIt <= endPosition; ++halfIt, ++prevHalfIt) {
+            double prevBeatPos = prevHalfIt->toEngineSamplePos();
+            double currBeatPos = halfIt->toEngineSamplePos();
+            double halfBeatPos = (prevBeatPos + currBeatPos) / 2.0;
+            double xHalfBeatPoint = m_waveformRenderer->transformSamplePositionInRendererWorld(
+                    halfBeatPos, positionType);
+            xHalfBeatPoint = qRound(xHalfBeatPoint * devicePixelRatio) / devicePixelRatio;
+
+            const float x1 = static_cast<float>(xHalfBeatPoint);
+            const float x2 = x1 + 1.f;
+
+            // Create half-beat line at 50% height
+            float halfHeight = m_isSlipRenderer ? rendererBreadth / 4 : rendererBreadth / 2;
+            float yOffset = rendererBreadth / 4;
+            vertexUpdater.addRectangle({x1, yOffset}, {x2, yOffset + halfHeight});
+        }
+    }
+
     markDirtyGeometry();
 
-    DEBUG_ASSERT(reserved == vertexUpdater.index());
+    DEBUG_ASSERT(reservedTotal == vertexUpdater.index());
 
     material().setUniform(1, m_color);
     markDirtyMaterial();

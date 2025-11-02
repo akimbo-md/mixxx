@@ -218,6 +218,9 @@ class WaveformWidgetFactory : public QObject,
     void setDisplayBeatGridAlpha(int alpha);
     int getBeatGridAlpha() const { return m_beatGridAlpha; }
 
+    void setHalfBeatGridEnabled(bool enabled);
+    bool getHalfBeatGridEnabled() const { return m_halfBeatGridEnabled; }
+
     void setVisualGain(BandIndex index, double gain);
     double getVisualGain(BandIndex index) const;
 
@@ -332,6 +335,7 @@ class WaveformWidgetFactory : public QObject,
     QString m_openGLVersion;
     bool m_openGLShaderAvailable;
     int m_beatGridAlpha;
+    bool m_halfBeatGridEnabled;
 
     VSyncThread* m_vsyncThread;
     GuiTick* m_pGuiTick;  // not owned

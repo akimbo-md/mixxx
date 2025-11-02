@@ -5,6 +5,7 @@
 
 #include "control/controlvalue.h"
 #include "engine/controls/enginecontrol.h"
+#include "preferences/beatdetectionsettings.h"
 #include "preferences/usersettings.h"
 #include "track/beats.h"
 #include "track/track_decl.h"
@@ -223,6 +224,8 @@ class LoopingControl : public EngineControl {
     RateControl* m_pRateControl;
     ControlObject* m_pPlayButton;
     ControlObject* m_pRepeatButton;
+
+    BeatDetectionSettings m_beatSettings;
 
     bool m_bLoopingEnabled;
     bool m_bLoopRollActive;

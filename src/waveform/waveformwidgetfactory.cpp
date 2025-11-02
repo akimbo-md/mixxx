@@ -130,6 +130,7 @@ WaveformWidgetFactory::WaveformWidgetFactory()
           m_openGlesAvailable(false),
           m_openGLShaderAvailable(false),
           m_beatGridAlpha(90),
+          m_halfBeatGridEnabled(false),
           m_vsyncThread(nullptr),
           m_pGuiTick(nullptr),
           m_pVisualsManager(nullptr),
@@ -387,6 +388,12 @@ bool WaveformWidgetFactory::setConfig(UserSettingsPointer config) {
                     m_beatGridAlpha);
     setDisplayBeatGridAlpha(beatGridAlpha);
 
+    // Load half-beat grid setting from BPM config
+    bool halfBeatGridEnabled = m_config->getValue(
+            ConfigKey(QStringLiteral("[BPM]"), QStringLiteral("HalfBeatGridEnabled")),
+            m_halfBeatGridEnabled);
+    setHalfBeatGridEnabled(halfBeatGridEnabled);
+
     WaveformWidgetType::Type type = static_cast<WaveformWidgetType::Type>(
             m_config->getValueString(kWaveformTypeKey).toInt(&ok));
     // Store the widget type on m_configType for later initialization.
@@ -537,6 +544,7 @@ bool WaveformWidgetFactory::setWaveformWidget(WWaveformViewer* viewer,
 
     viewer->setZoom(m_defaultZoom);
     viewer->setDisplayBeatGridAlpha(m_beatGridAlpha);
+    viewer->setHalfBeatGridEnabled(m_halfBeatGridEnabled);
     viewer->setPlayMarkerPosition(m_playMarkerPosition);
     waveformWidget->resize(viewer->width(), viewer->height());
     waveformWidget->getWidget()->show();
@@ -674,6 +682,7 @@ bool WaveformWidgetFactory::setWidgetTypeFromHandle(int handleIndex, bool force)
         double previousZoom = previousWidget->getZoom();
         double previousPlayMarkerPosition = previousWidget->getPlayMarkerPosition();
         int previousbeatgridAlpha = previousWidget->getBeatGridAlpha();
+        bool previousHalfBeatGridEnabled = previousWidget->getHalfBeatGridEnabled();
         delete previousWidget;
         WWaveformViewer* viewer = holder.m_waveformViewer;
         WaveformWidgetAbstract* widget = createWaveformWidget(m_type, holder.m_waveformViewer);
@@ -683,6 +692,7 @@ bool WaveformWidgetFactory::setWidgetTypeFromHandle(int handleIndex, bool force)
         viewer->setZoom(previousZoom);
         viewer->setPlayMarkerPosition(previousPlayMarkerPosition);
         viewer->setDisplayBeatGridAlpha(previousbeatgridAlpha);
+        viewer->setHalfBeatGridEnabled(previousHalfBeatGridEnabled);
         // resize() doesn't seem to get called on the widget. I think Qt skips
         // it since the size didn't change.
         //viewer->resize(viewer->size());
@@ -732,6 +742,17 @@ void WaveformWidgetFactory::setDisplayBeatGridAlpha(int alpha) {
 
     for (const auto& holder : std::as_const(m_waveformWidgetHolders)) {
         holder.m_waveformWidget->setDisplayBeatGridAlpha(m_beatGridAlpha);
+    }
+}
+
+void WaveformWidgetFactory::setHalfBeatGridEnabled(bool enabled) {
+    m_halfBeatGridEnabled = enabled;
+    if (m_waveformWidgetHolders.size() == 0) {
+        return;
+    }
+
+    for (const auto& holder : std::as_const(m_waveformWidgetHolders)) {
+        holder.m_waveformWidget->setHalfBeatGridEnabled(m_halfBeatGridEnabled);
     }
 }
 
